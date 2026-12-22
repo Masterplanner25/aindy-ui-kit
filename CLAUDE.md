@@ -3,7 +3,8 @@
 ## What this repo is
 
 Shared React component library, API core, and contexts for the AINDY platform.
-Published to npm as `@aindy/ui-kit`. Consumed by `aindy-runtime/platform/`.
+Published to npm as `@aindy/ui-kit`. Consumed by `aindy-runtime/platform/` (the runtime's
+`/platform` UI) and by the app's `client/` (`aindy-apps-monolith`).
 
 Source: `src/`  
 Built output: `dist/` (Vite library build)  
@@ -32,8 +33,10 @@ git push origin vX.Y.Z
 The publish workflow validates that the tag matches `package.json` version, runs lint/tests,
 builds, verifies the tarball, publishes to npm via OIDC, then creates a GitHub release.
 
-**After publishing:** bump `@aindy/ui-kit` in `aindy-runtime/platform/package.json` and run
-`npm install` there to update the lockfile.
+**After publishing:** bump `@aindy/ui-kit` in `aindy-runtime/platform/package.json` and update
+the lockfile. A lockfile written by `npm install` on Windows can fail Linux `npm ci` (runtime
+`LOCKFILE-PLATFORM-1`); check with `npm ci` from a clean copy, and if it fails, run the runtime's
+`Platform Lockfile` workflow to regenerate it. The UI reaches a container only with a runtime release.
 
 ---
 
@@ -127,6 +130,17 @@ Do not remove the `unwrapEnvelope` calls from these three functions.
 | Consumer source | `C:\dev\aindy-runtime\platform\src\` |
 | Consumer build output (served by container) | `C:\dev\aindy-runtime\AINDY\platform\dist\` |
 
-The Docker container installs `@aindy/ui-kit` from npm during the `ui-builder` stage —
-it does not copy local `dist/`. Local source edits require a publish (or a manual copy
-into `platform/node_modules/@aindy/ui-kit/dist/`) to take effect in the container.
+The runtime's Docker image has no node stage: it installs the runtime wheel from PyPI, and the
+wheel carries the prebuilt `AINDY/platform/dist/`. So a kit change reaches a container only after
+(1) a kit publish, (2) the runtime's `platform/` bumps it, and (3) a runtime release with the
+Dockerfile pin bumped. To try local kit edits, build here and copy `dist/` into
+`platform/node_modules/@aindy/ui-kit/dist/`, then run the runtime UI with `npm run dev`.
+
+---
+
+## Hook types
+
+`src/context/*.jsx` are JavaScript, typed with JSDoc (`AuthContextValue`, `SystemContextValue`).
+Keep the `@type` on each `createContext(...)` and the `@returns` on each hook: without them,
+TypeScript infers `never`, which is what 2.1.1 and earlier published. `src/context/hookTypes.test.ts`
+fails `tsc --noEmit` if that happens. When a context gains a field, add it to the typedef.
