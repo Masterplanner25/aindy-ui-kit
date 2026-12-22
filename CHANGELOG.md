@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.2 — 2026-12-22
+
+Pairs with any `aindy-runtime>=2.6.0`. Types only: no runtime behaviour changed.
+
+### Fixed — `useAuth()` and `useSystem()` were typed `never` (runtime PLATFORM-TYPECHECK-1)
+
+The contexts are JavaScript, built with `createContext(null)`, and each hook throws when the
+value is null, so the generated declarations said `useAuth(): never` and `useSystem(): never`.
+`never` accepts any property access, so a consumer's misspelt field type-checked. The hooks now
+return `AuthContextValue` and `SystemContextValue`, exported from the package entry with
+`AuthUser`, `SystemSnapshot`, `SystemRuntime` and `SystemStateSummary`. Against this release,
+`tsc --noEmit` in aindy-runtime's `platform/` goes from 11 errors to 1 (its own `.css` import).
+
+**A TypeScript consumer may see new errors** where it read a field these types don't declare:
+those reads were never checked before. `AuthUser` declares `is_admin` plus the optional `sub`,
+`email` and `exp` claims; read any other token claim through a cast.
+
 ## 2.1.1 — 2026-09-26
 
 Pairs with any `aindy-runtime>=2.6.0`. Additive except one narrowed error mapping (below).
