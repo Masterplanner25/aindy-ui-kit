@@ -6,7 +6,9 @@ import dts from "vite-plugin-dts";
 export default defineConfig({
   plugins: [
     react(),
-    dts({ insertTypesEntry: true }),
+    // The plugin does not read tsconfig.build.json's exclude, so a .ts test would ship
+    // its declaration in the package without this.
+    dts({ insertTypesEntry: true, exclude: ["**/*.test.*", "**/*.spec.*"] }),
   ],
   resolve: {
     alias: {

@@ -9,7 +9,40 @@ import {
   verifyEmail,
 } from "../api/auth.js";
 
-const AuthContext = createContext(null);
+/**
+ * The signed-in user, decoded from the access token's JWT payload. Only `is_admin` is
+ * guaranteed; the other claims are whatever the runtime put in the token.
+ *
+ * @typedef {object} AuthUser
+ * @property {boolean} is_admin
+ * @property {string} [sub]
+ * @property {string} [email]
+ * @property {number} [exp]
+ */
+
+/**
+ * What `useAuth()` returns.
+ *
+ * These types are written out because the hooks are JavaScript: from `createContext(null)`
+ * and the null check in `useAuth`, TypeScript inferred `never`, so 2.1.1 and earlier
+ * published `useAuth(): never` and every property a consumer read went unchecked.
+ *
+ * @typedef {object} AuthContextValue
+ * @property {string | null} token
+ * @property {AuthUser | null} user
+ * @property {boolean} isAdmin
+ * @property {boolean} isAuthenticated
+ * @property {(email: string, password: string) => Promise<string>} login
+ *   Signs in and returns the new access token.
+ * @property {(email: string, password: string, username?: string | null) => Promise<{ verificationSent: boolean, token: string | null }>} register
+ * @property {(verificationToken: string) => Promise<string>} verify
+ * @property {(currentPassword: string, newPassword: string) => Promise<string | null>} changeOwnPassword
+ * @property {() => void} logout
+ * @property {import("react").Dispatch<import("react").SetStateAction<string | null>>} setToken
+ */
+
+/** @type {import("react").Context<AuthContextValue | null>} */
+const AuthContext = createContext(/** @type {AuthContextValue | null} */ (null));
 
 function parseJwtPayload(token) {
   if (!token) {
@@ -179,6 +212,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/** @returns {AuthContextValue} */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
