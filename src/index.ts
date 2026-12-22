@@ -32,6 +32,13 @@ export {
 // Contexts
 export { AuthProvider, useAuth } from "./context/AuthContext";
 export { SystemProvider, useSystem } from "./context/SystemContext";
+export type { AuthContextValue, AuthUser } from "./context/AuthContext";
+export type {
+  SystemContextValue,
+  SystemRuntime,
+  SystemSnapshot,
+  SystemStateSummary,
+} from "./context/SystemContext";
 
 // Shared components
 export { default as AppShell } from "./components/shared/AppShell";

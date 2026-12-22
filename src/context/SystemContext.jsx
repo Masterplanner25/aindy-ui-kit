@@ -11,7 +11,58 @@ import { ApiError } from "../api/_core.js";
 import { bootIdentity } from "../api/auth.js";
 import { useAuth } from "./AuthContext";
 
-const SystemContext = createContext(null);
+/**
+ * `system.runtime`: how the runtime booted. Fields the runtime adds later pass through.
+ *
+ * @typedef {object} SystemRuntime
+ * @property {string} boot_mode e.g. "runtime-only"; "unknown" until the boot call returns.
+ * @property {string} boot_profile
+ * @property {string} boot_profile_source
+ * @property {boolean} app_plugins_loaded
+ * @property {number} app_plugin_count
+ * @property {string} ui_mode
+ * @property {string} default_route
+ * @property {string} platform_home
+ */
+
+/**
+ * @typedef {object} SystemStateSummary
+ * @property {number} memory_count
+ * @property {number} active_runs
+ * @property {number | null} score
+ * @property {number} active_flows
+ */
+
+/**
+ * The identity-boot snapshot. Before the boot call returns it holds the empty defaults.
+ *
+ * @typedef {object} SystemSnapshot
+ * @property {string | null} user_id
+ * @property {unknown[]} memory
+ * @property {unknown[]} runs
+ * @property {unknown} metrics
+ * @property {unknown[]} flows
+ * @property {SystemRuntime} runtime
+ * @property {SystemStateSummary} system_state
+ */
+
+/**
+ * What `useSystem()` returns. Written out for the same reason as `AuthContextValue`:
+ * 2.1.1 and earlier published `useSystem(): never`.
+ *
+ * @typedef {object} SystemContextValue
+ * @property {SystemSnapshot} system
+ * @property {import("react").Dispatch<import("react").SetStateAction<SystemSnapshot>>} setSystem
+ * @property {() => void} clearSystem
+ * @property {(overrideToken?: string | null) => Promise<unknown>} bootSystem
+ *   Re-runs the identity boot and resolves with the runtime's raw boot payload.
+ * @property {boolean} booting
+ * @property {boolean} booted
+ * @property {string} bootError
+ */
+
+/** @type {import("react").Context<SystemContextValue | null>} */
+const SystemContext = createContext(/** @type {SystemContextValue | null} */ (null));
 
 const EMPTY_SYSTEM = {
   user_id: null,
@@ -132,6 +183,7 @@ export function SystemProvider({ children, skipBoot = false }) {
   return <SystemContext.Provider value={value}>{children}</SystemContext.Provider>;
 }
 
+/** @returns {SystemContextValue} */
 export function useSystem() {
   const context = useContext(SystemContext);
   if (!context) {
